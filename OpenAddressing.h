@@ -8,7 +8,7 @@
 using std::cout, std::endl, std::nullopt, std::optional, std::string, std::vector;
 
 template<typename Keyable>
-class LinearProbing {
+class QuadraticProbing {
 private:
     enum state {EMPTY, FILLED, REMOVED};
     struct hashable {
@@ -45,7 +45,7 @@ private:
         return (n-2);
     }
 
-    void rehash() {
+    void rehash(int& collisions) {
         // Store a copy of the hash table
         vector<hashable> oldTable = table;
 
@@ -59,7 +59,7 @@ private:
         // Reinsert all FILLED items
         for (int i = 0; i < oldTable.size(); ++i) {
             if (oldTable[i].status == FILLED) {
-                insert(oldTable[i].key, oldTable[i].value);
+                insert(oldTable[i].key, oldTable[i].value, collisions);
             }
         }
 
@@ -67,21 +67,25 @@ private:
 
 public:
     // Constructor
-    LinearProbing(unsigned long tableSize) {
+    QuadraticProbing(unsigned long tableSize) {
         // This will fill the table with default Keyables and EMPTY statuses
         table.resize(nextPrime(tableSize));
         numItems = 0;
     }
 
     // Insert
-    void insert(string key, Keyable value) {
+    void insert(string key, Keyable value, int& collisions) {
         if (!find(key)) {
             // Hash the key to get an index
             unsigned long index = hornerHash(key);
+            unsigned long initialIndex = index;
             // Probe until we find a non-filled index
+            int offset = 0;
             while (table[index].status == FILLED) {
                 // Add one to the index for linear probing
-                index += 1;
+                index = initialIndex + (offset * offset);
+                offset++;
+                collisions++;
                 index %= table.size();
             }
             table[index].key = key;
@@ -91,7 +95,7 @@ public:
                 table[index].status = FILLED;
                 // Rehash when more than half the table is filled
                 if (numItems > table.size()/2) {
-                    rehash();
+                    rehash(collisions);
                 }
             } else {
                 table[index].status = FILLED;
@@ -103,6 +107,8 @@ public:
     optional<Keyable> find(string key) const {
         // Hash the key to get an index
         unsigned long index = hornerHash(key);
+        unsigned long initialIndex = index;
+        int offset = 0;
         while (table[index].status != EMPTY) {
             // Check the index to see if the key matches
             if (table[index].status == FILLED && table[index].key == key) {
@@ -110,7 +116,8 @@ public:
                 return table[index].value;
             }
             // Add one to the index for linear probing
-            index += 1;
+            index = initialIndex + (offset * offset);
+            offset++;
             index %= table.size();
         }
         // We didn't find the item
@@ -121,6 +128,8 @@ public:
     bool remove(string key) {
         // Hash the key to get an index
         unsigned long index = hornerHash(key);
+        unsigned long initialIndex = index;
+        int offset = 0;
         while (table[index].status != EMPTY) {
             // Check the index to see if the key matches
             if (table[index].status == FILLED && table[index].key == key) {
@@ -132,7 +141,8 @@ public:
                 return true;
             }
             // Add one to the index for linear probing
-            index += 1;
+            index = initialIndex + (offset * offset);
+            offset++;
             index %= table.size();
         }
         // We didn't find the item

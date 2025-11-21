@@ -56,11 +56,15 @@ public:
     }
 
     // Insert
-    bool insert(string key, Keyable item) {
+    bool insert(string key, Keyable item, int& collisions) {
         // If the item is already in the table, do not insert it
         if (!find(key)) {
             // Hash the key to get an index
             unsigned long index = hornerHash(key);
+            // Collision counter
+            if (table[index].size()) {
+                collisions++;
+            }
             // Put the item at that index in the table
             table[index].push_back({key, item});
             return true;
